@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hệ thống Khuyến công – Sở Công Thương</title>
+<link rel="stylesheet" href="style.css"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+<script src="data.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<!-- ============================================================
+     LOGIN PAGE (standalone, shown before auth)
+     ============================================================ -->
+<div id="login-page" style="display:none;align-items:center;justify-content:center;min-height:100vh;background:var(--surface);">
+  <div class="login-box">
+    <div class="login-hero">
+      <div class="login-logo">
+        <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2"><path d="M3 21h18M6 21V7l6-4 6 4v14M9 21V12h6v9"/></svg>
+      </div>
+      <div class="login-title">Hệ thống Khuyến công</div>
+      <div class="login-sub">Sở Công Thương Tỉnh Đồng Nai</div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <div class="login-err" id="login-err"></div>
+        <div class="form-group">
+          <label class="form-label">Tên đăng nhập</label>
+          <input class="form-input" id="login-username" type="text" placeholder="Nhập tên đăng nhập" autocomplete="username"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mật khẩu</label>
+          <input class="form-input" id="login-password" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password"/>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;padding:10px;background:var(--surface);border-radius:8px;">
+          🔑 Tài khoản demo: <strong>admin</strong> / <strong>kc@2025</strong>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;" onclick="doLogin()">
+          Đăng nhập
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SIDEBAR
+     ============================================================ -->
+<div id="sidebar" style="display:none;">
+  <div class="sidebar-logo">
+    <div class="logo-wrap">
+      <div class="logo-badge">
+        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2"><path d="M3 21h18M6 21V7l6-4 6 4v14M9 21V12h6v9"/></svg>
+      </div>
+      <div>
+        <div class="logo-title">Khuyến Công</div>
+        <div class="logo-sub">Sở Công Thương Tỉnh</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-scroll">
+    <div class="nav-section-label">Tổng quan</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+
+    <div class="nav-section-label">Quản lý</div>
+    <div class="nav-item" onclick="showPage('projects')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      Quản lý đề án
+      <span class="nav-badge" id="nav-badge">0</span>
+    </div>
+    <div class="nav-item" onclick="showPage('funding')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Quản lý kinh phí
+    </div>
+    <div class="nav-item" onclick="showPage('units')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      Quản lý đơn vị
+    </div>
+    <div class="nav-item" onclick="showPage('products')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M5 3h14a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zm0 9h14a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 012-2z"/></svg>
+      Sản phẩm CNNT
+    </div>
+    <div class="nav-item" onclick="showPage('conferences')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Hội nghị XTTM
+    </div>
+    <div class="nav-item" onclick="showPage('indicators')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      Chỉ số Khuyến công
+    </div>
+
+    <div class="nav-section-label">Phân tích</div>
+    <div class="nav-item" onclick="showPage('reports')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      Báo cáo
+    </div>
+    <div class="nav-item" onclick="showPage('gis')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Bản đồ GIS
+    </div>
+    <div class="nav-item" onclick="showPage('audit')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+      Nhật ký Audit
+    </div>
+
+    <div class="nav-section-label">Hệ thống</div>
+    <div class="nav-item" onclick="resetData()" style="color:rgba(255,100,100,.7);">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+      Reset dữ liệu mẫu
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="avatar">NT</div>
+    <div>
+      <div class="su-name">Nguyễn Thanh</div>
+      <div class="su-role">Cán bộ KC</div>
+    </div>
+    <button class="su-logout" onclick="doLogout()" title="Đăng xuất">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================
+     MAIN
+     ============================================================ -->
+<div id="main" style="display:none;">
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="page-title" id="page-title">Dashboard</div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="btn btn-outline" onclick="showToast('Đang xuất Excel...','ok')">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        Xuất Excel
+      </button>
+      <button class="btn btn-primary" onclick="openCreateProject()">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg>
+        Tạo đề án
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- ==================== DASHBOARD ==================== -->
+    <div id="page-dashboard" class="page-section" style="display:none;">
+      <div class="grid-4 mb-22">
+        <div class="kpi-card" style="border-top:4px solid var(--teal);">
+          <div class="kpi-icon" style="background:#e6f4f2;">
+            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="var(--teal)" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/></svg>
+          </div>
+          <div class="kpi-val" id="kpi-total">—</div>
+          <div class="kpi-label">Tổng đề án</div>
+          <div class="kpi-trend" style="color:var(--teal);">↑ Tất cả trạng thái</div>
+        </div>
+        <div class="kpi-card" style="border-top:4px solid var(--gold);">
+          <div class="kpi-icon" style="background:#fef3dc;">
+            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="var(--gold)" stroke-width="2"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 1v8m0 0v1"/></svg>
+          </div>
+          <div class="kpi-val money" style="font-size:22px;" id="kpi-budget">—</div>
+          <div class="kpi-label">Tổng kinh phí (VND)</div>
+          <div class="kpi-trend" style="color:var(--gold);">Tất cả đề án</div>
+        </div>
+        <div class="kpi-card" style="border-top:4px solid var(--purple);">
+          <div class="kpi-icon" style="background:#ede9fe;">
+            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="var(--purple)" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16"/></svg>
+          </div>
+          <div class="kpi-val" id="kpi-dn">—</div>
+          <div class="kpi-label">Đơn vị thụ hưởng</div>
+          <div class="kpi-trend" style="color:var(--purple);">Doanh nghiệp được hỗ trợ</div>
+        </div>
+        <div class="kpi-card" style="border-top:4px solid var(--danger);">
+          <div class="kpi-icon" style="background:#fee2e2;">
+            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="var(--danger)" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div class="kpi-val" id="kpi-pending">—</div>
+          <div class="kpi-label">Chờ phê duyệt</div>
+          <div class="kpi-trend" style="color:var(--danger);">Cần xử lý</div>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-22">
+        <div class="card">
+          <div class="card-header">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="var(--teal)" stroke-width="2"><path d="M7 12l3-3 3 3 4-4"/></svg>
+            Đề án theo tháng (2025)
+          </div>
+          <div class="card-body"><canvas id="chartLine" height="90"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="var(--teal)" stroke-width="2"><path d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/></svg>
+            Kinh phí theo lĩnh vực
+          </div>
+          <div class="card-body"><canvas id="chartDonut" height="120"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Đề án gần đây</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tên đề án</th><th>Loại</th><th>Kinh phí duyệt</th><th>Đơn vị TH</th><th>Trạng thái</th><th>Tiến độ</th></tr></thead>
+            <tbody id="dashboard-recent"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PROJECTS ==================== -->
+    <div id="page-projects" class="page-section" style="display:none;">
+      <div class="card">
+        <div class="filter-bar">
+          <input class="filter-input" type="text" placeholder="🔍  Tìm kiếm đề án..." id="proj-search" oninput="renderProjects()"/>
+          <select class="filter-select" id="proj-status" onchange="renderProjects()">
+            <option value="">Tất cả trạng thái</option>
+            <option value="DRAFT">Nháp</option>
+            <option value="PENDING_APPROVAL">Chờ duyệt</option>
+            <option value="APPROVED">Đã duyệt</option>
+            <option value="IN_PROGRESS">Đang thực hiện</option>
+            <option value="COMPLETED">Hoàn thành</option>
+            <option value="CLOSED">Đã đóng</option>
+            <option value="REJECTED">Bị từ chối</option>
+          </select>
+          <select class="filter-select" id="proj-type" onchange="renderProjects()">
+            <option value="">Tất cả loại</option>
+            <option value="Khuyến công địa phương">Địa phương</option>
+            <option value="Khuyến công quốc gia">Quốc gia</option>
+          </select>
+          <button class="btn btn-primary" style="margin-left:auto;" onclick="openCreateProject()">+ Tạo đề án</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tên đề án</th><th>Loại</th><th>KP dự kiến</th><th>KP thực tế</th><th>Đơn vị TH</th><th>Thời gian</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody id="projects-tbody"></tbody>
+          </table>
+        </div>
+        <div style="padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;color:var(--text-muted);" id="proj-count"></span>
+          <div style="display:flex;gap:6px;" id="pagination"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PROJECT DETAIL ==================== -->
+    <div id="page-project-detail" class="page-section" style="display:none;">
+      <div style="margin-bottom:16px;">
+        <button class="btn btn-outline" style="font-size:12px;" onclick="showPage('projects')">← Quay lại danh sách</button>
+      </div>
+      <div class="card">
+        <div style="padding:22px 26px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div id="detail-title" style="font-size:20px;font-weight:800;color:var(--navy);margin-bottom:6px;"></div>
+              <div id="detail-meta" style="font-size:13px;color:var(--text-muted);"></div>
+            </div>
+            <div id="detail-badge"></div>
+          </div>
+          <div id="detail-approval-section" class="approval-banner" style="display:none;">
+            <div class="approval-banner-title">⚠️ Đề án đang chờ phê duyệt của lãnh đạo</div>
+            <div style="display:flex;gap:10px;">
+              <button class="btn btn-primary" onclick="approveProject()">✓ Phê duyệt</button>
+              <button class="btn btn-danger" onclick="rejectProject()">✗ Từ chối</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="info" onclick="switchTab('info',this)">Thông tin chung</button>
+          <button class="tab-btn" data-tab="funding" onclick="switchTab('funding',this)">Kinh phí</button>
+          <button class="tab-btn" data-tab="monitoring" onclick="switchTab('monitoring',this)">Giám sát</button>
+          <button class="tab-btn" data-tab="audit-detail" onclick="switchTab('audit-detail',this)">Nhật ký</button>
+        </div>
+
+        <!-- Tab: Info -->
+        <div class="tab-panel active card-body" id="tab-info">
+          <div class="form-row" style="margin-bottom:16px;">
+            <div><div class="form-label">Tên đề án</div><div id="d-name" style="font-size:14px;font-weight:600;"></div></div>
+            <div><div class="form-label">Loại đề án</div><div id="d-type" style="font-size:14px;"></div></div>
+          </div>
+          <div class="form-row" style="margin-bottom:16px;">
+            <div><div class="form-label">Ngày bắt đầu</div><div id="d-start" style="font-size:14px;"></div></div>
+            <div><div class="form-label">Ngày kết thúc</div><div id="d-end" style="font-size:14px;"></div></div>
+          </div>
+          <div class="form-row" style="margin-bottom:16px;">
+            <div><div class="form-label">Kinh phí dự kiến</div><div id="d-budget" class="money" style="font-size:14px;color:var(--teal);font-weight:600;"></div></div>
+            <div><div class="form-label">Kinh phí thực tế</div><div id="d-actual" class="money" style="font-size:14px;"></div></div>
+          </div>
+          <div class="form-row" style="margin-bottom:16px;">
+            <div><div class="form-label">Đơn vị thụ hưởng</div><div id="d-beneficiary" style="font-size:14px;"></div></div>
+            <div><div class="form-label">Đơn vị thi công</div><div id="d-contractor" style="font-size:14px;"></div></div>
+          </div>
+          <div style="margin-bottom:16px;"><div class="form-label">Đơn vị giám sát</div><div id="d-supervisor" style="font-size:14px;"></div></div>
+          <div style="margin-bottom:16px;"><div class="form-label">Mô tả</div><div id="d-description" style="font-size:14px;line-height:1.6;color:var(--text-muted);"></div></div>
+          <div>
+            <div class="form-label">Tiến độ kinh phí</div>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+              <div class="progress-bar" style="flex:1;"><div class="progress-fill" id="d-progress" style="width:0%;"></div></div>
+              <span class="money" style="font-size:13px;color:var(--text-muted);" id="d-progress-txt"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Funding -->
+        <div class="tab-panel card-body" id="tab-funding">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+            <button class="btn btn-primary" onclick="openAddTransaction()">+ Thêm giao dịch</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Loại</th><th>Số tiền (VND)</th><th>Ngày</th><th>Nguồn</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
+              <tbody id="funding-tbody"></tbody>
+            </table>
+          </div>
+          <div class="funding-summary">
+            <div class="funding-row"><span style="color:var(--text-muted);">Kinh phí được duyệt:</span><span class="money" id="budget-approved" style="font-weight:700;"></span></div>
+            <div class="funding-row"><span style="color:var(--text-muted);">Tổng tạm ứng:</span><span class="money" id="total-advance" style="color:var(--gold);font-weight:600;"></span></div>
+            <div class="funding-row"><span style="color:var(--text-muted);">Tổng thanh toán:</span><span class="money" id="total-payment" style="color:var(--teal);font-weight:600;"></span></div>
+            <div class="funding-divider"></div>
+            <div class="funding-row" style="font-size:14px;"><span style="font-weight:700;">Còn lại:</span><span class="money" id="remaining" style="font-weight:800;color:var(--navy);"></span></div>
+          </div>
+        </div>
+
+        <!-- Tab: Monitoring -->
+        <div class="tab-panel card-body" id="tab-monitoring">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+            <button class="btn btn-primary" onclick="openAddMonitoring()">+ Thêm biên bản</button>
+          </div>
+          <div id="monitoring-list"></div>
+        </div>
+
+        <!-- Tab: Audit detail -->
+        <div class="tab-panel card-body" id="tab-audit-detail">
+          <div id="audit-detail-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== FUNDING ==================== -->
+    <div id="page-funding" class="page-section" style="display:none;">
+      <div class="grid-3 mb-22">
+        <div class="kpi-card" style="border-top:4px solid var(--teal);">
+          <div class="kpi-label">Tổng kinh phí duyệt</div>
+          <div class="kpi-val money" style="font-size:22px;margin-top:8px;">8,520,000,000</div>
+          <div class="kpi-trend" style="color:var(--text-muted);">VND</div>
+        </div>
+        <div class="kpi-card" style="border-top:4px solid var(--gold);">
+          <div class="kpi-label">Đã giải ngân</div>
+          <div class="kpi-val money" style="font-size:22px;margin-top:8px;">5,830,000,000</div>
+          <div class="kpi-trend" style="color:var(--gold);">68.4% kinh phí</div>
+        </div>
+        <div class="kpi-card" style="border-top:4px solid var(--purple);">
+          <div class="kpi-label">Còn lại</div>
+          <div class="kpi-val money" style="font-size:22px;margin-top:8px;">2,690,000,000</div>
+          <div class="kpi-trend" style="color:var(--purple);">31.6% còn lại</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">Lịch sử giao dịch kinh phí</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Đề án</th><th>Loại</th><th>Số tiền (VND)</th><th>Ngày</th><th>Nguồn</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              <tr><td>Hỗ trợ máy móc CNC</td><td><span class="badge badge-pending">Tạm ứng</span></td><td class="money">300,000,000</td><td>10/01/2025</td><td>Ngân sách tỉnh</td><td><span class="badge badge-progress">Đã giải ngân</span></td></tr>
+              <tr><td>Hỗ trợ máy móc CNC</td><td><span class="badge badge-approved">Thanh toán</span></td><td class="money">180,000,000</td><td>15/03/2025</td><td>Ngân sách tỉnh</td><td><span class="badge badge-progress">Đã giải ngân</span></td></tr>
+              <tr><td>Đào tạo nghề dệt thủ công</td><td><span class="badge badge-pending">Tạm ứng</span></td><td class="money">100,000,000</td><td>20/02/2025</td><td>Ngân sách tỉnh</td><td><span class="badge badge-progress">Đã giải ngân</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== UNITS ==================== -->
+    <div id="page-units" class="page-section" style="display:none;">
+      <div class="grid-2">
+        <!-- Beneficiaries -->
+        <div class="card">
+          <div class="card-header">
+            Đơn vị thụ hưởng
+            <div class="ch-actions">
+              <button class="btn btn-outline btn-sm" onclick="showToast('Đồng bộ VNPT thành công!','ok')">⟳ Sync VNPT</button>
+              <button class="btn btn-primary btn-sm" onclick="openAddBeneficiary()">+ Thêm</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tên đơn vị</th><th>MST</th><th>Địa chỉ</th><th>SĐT</th><th>Sync</th><th></th></tr></thead>
+              <tbody id="beneficiary-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Contractors -->
+        <div class="card">
+          <div class="card-header">
+            Đơn vị thi công
+            <div class="ch-actions">
+              <button class="btn btn-outline btn-sm" onclick="showToast('Đồng bộ VNPT thành công!','ok')">⟳ Sync VNPT</button>
+              <button class="btn btn-primary btn-sm" onclick="openAddContractor()">+ Thêm</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tên đơn vị</th><th>MST</th><th>Lĩnh vực</th><th>Trạng thái</th><th></th></tr></thead>
+              <tbody id="contractor-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PRODUCTS ==================== -->
+    <div id="page-products" class="page-section" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          Sản phẩm CNNT tiêu biểu
+          <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openAddProduct()">+ Đăng ký dự thi</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tên sản phẩm</th><th>Đơn vị</th><th>Lĩnh vực</th><th>Điểm</th><th>Kết quả</th><th>Thao tác</th></tr></thead>
+            <tbody id="products-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CONFERENCES ==================== -->
+    <div id="page-conferences" class="page-section" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          Hội nghị Xúc tiến Thương mại
+          <div class="ch-actions">
+            <button class="btn btn-outline btn-sm" onclick="showToast('Đồng bộ VNPT thành công!','ok')">⟳ Sync VNPT</button>
+            <button class="btn btn-primary btn-sm" onclick="openAddConference()">+ Thêm hội nghị</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tên hội nghị</th><th>Ngày tổ chức</th><th>Địa điểm</th><th>Số tham dự</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody id="conferences-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== INDICATORS ==================== -->
+    <div id="page-indicators" class="page-section" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          Chỉ số Khuyến công 2025
+          <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openUpdateIndicator()">+ Cập nhật chỉ số</button>
+        </div>
+        <div class="card-body">
+          <div class="grid-3 mb-22">
+            <div class="ind-card">
+              <div class="ind-label">Số DN được hỗ trợ</div>
+              <div class="ind-value" id="ind-dn" style="color:var(--teal);">—</div>
+              <div class="ind-target" id="ind-target-dn"></div>
+              <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill" id="ind-bar-dn" style="width:0%;"></div></div>
+            </div>
+            <div class="ind-card">
+              <div class="ind-label">Lao động được đào tạo</div>
+              <div class="ind-value" id="ind-ld" style="color:var(--gold);">—</div>
+              <div class="ind-target" id="ind-target-ld"></div>
+              <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill" id="ind-bar-ld" style="width:0%;background:var(--gold);"></div></div>
+            </div>
+            <div class="ind-card">
+              <div class="ind-label">Máy móc thiết bị mới</div>
+              <div class="ind-value" id="ind-mm" style="color:var(--purple);">—</div>
+              <div class="ind-target" id="ind-target-mm"></div>
+              <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill" id="ind-bar-mm" style="width:0%;background:var(--purple);"></div></div>
+            </div>
+          </div>
+          <div class="ind-card" style="max-width:320px;">
+            <div class="ind-label">Giá trị sản xuất tăng thêm</div>
+            <div class="ind-value" id="ind-gt" style="color:var(--navy);font-size:26px;"></div>
+            <div class="ind-target">tỷ VND</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== REPORTS ==================== -->
+    <div id="page-reports" class="page-section" style="display:none;">
+      <div class="grid-sidebar">
+        <div class="card" style="height:fit-content;">
+          <div class="card-header">Bộ lọc báo cáo</div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="form-group" style="margin:0;"><label class="form-label">Từ ngày</label><input class="form-input" type="date" value="2025-01-01"/></div>
+            <div class="form-group" style="margin:0;"><label class="form-label">Đến ngày</label><input class="form-input" type="date" value="2025-12-31"/></div>
+            <div class="form-group" style="margin:0;"><label class="form-label">Loại đề án</label>
+              <select class="form-select"><option>Tất cả</option><option>Địa phương</option><option>Quốc gia</option></select></div>
+            <div class="form-group" style="margin:0;"><label class="form-label">Lĩnh vực</label>
+              <select class="form-select"><option>Tất cả</option><option>Cơ khí</option><option>Dệt may</option><option>Chế biến TP</option></select></div>
+            <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="showToast('Đang tạo báo cáo...','ok')">Tạo báo cáo</button>
+            <button class="btn btn-outline" style="width:100%;justify-content:center;" onclick="showToast('Đang xuất Excel...','ok')">
+              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Xuất Excel
+            </button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <div class="card-header">Kinh phí theo tháng (Thông tư 34/2022)</div>
+            <div class="card-body"><canvas id="chartBar" height="80"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header">Kết quả báo cáo</div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tên đề án</th><th>Loại</th><th>KP duyệt</th><th>KP thực tế</th><th>Hiệu quả</th><th>Trạng thái</th></tr></thead>
+                <tbody id="report-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GIS MAP ==================== -->
+    <div id="page-gis" class="page-section" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          Bản đồ GIS – Phân bố doanh nghiệp & đề án
+          <div style="display:flex;gap:12px;margin-left:auto;font-size:12px;font-weight:500;">
+            <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;background:#0d7a6e;border-radius:50%;display:inline-block;"></span>Doanh nghiệp</span>
+            <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;background:#c8922a;border-radius:50%;display:inline-block;"></span>Hội nghị</span>
+            <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;background:#6366f1;border-radius:50%;display:inline-block;"></span>Sản phẩm</span>
+          </div>
+        </div>
+        <div class="card-body" style="padding:16px;"><div id="map-container"></div></div>
+      </div>
+    </div>
+
+    <!-- ==================== AUDIT LOG ==================== -->
+    <div id="page-audit" class="page-section" style="display:none;">
+      <div class="card">
+        <div class="filter-bar">
+          <input class="filter-input" type="text" placeholder="🔍  Tìm kiếm..." style="min-width:200px;"/>
+          <select class="filter-select">
+            <option value="">Tất cả người dùng</option>
+            <option>Nguyễn Thanh</option><option>Trần Lãnh đạo</option><option>Lê Kế toán</option>
+          </select>
+          <select class="filter-select">
+            <option value="">Tất cả hành động</option>
+            <option>CREATE</option><option>UPDATE</option><option>APPROVE</option><option>REJECT</option>
+          </select>
+          <input class="filter-input" type="date" style="min-width:160px;"/>
+        </div>
+        <div class="card-body" id="audit-log-container"></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ============================================================
+     MODALS
+     ============================================================ -->
+
+<!-- Project Create / Edit -->
+<div class="modal-overlay" id="modal-project">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-project-title">Tạo đề án mới</div>
+      <button class="modal-close" onclick="closeModal('modal-project')">✕</button>
+    </div>
+    <div class="modal-body" id="form-project">
+      <input type="hidden" id="proj-id"/>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Tên đề án *</label><input class="form-input" id="proj-name" placeholder="Nhập tên đề án"/></div>
+        <div class="form-group"><label class="form-label">Loại đề án *</label>
+          <select class="form-select" id="proj-type">
+            <option>Khuyến công địa phương</option>
+            <option>Khuyến công quốc gia</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Lĩnh vực</label><input class="form-input" id="proj-field" placeholder="Cơ khí, Dệt may..."/></div>
+        <div class="form-group"><label class="form-label">Nguồn kinh phí</label>
+          <select class="form-select" id="proj-source">
+            <option>Ngân sách tỉnh</option><option>Khuyến công quốc gia</option><option>Hỗn hợp</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Ngày bắt đầu</label><input class="form-input" id="proj-start" type="date"/></div>
+        <div class="form-group"><label class="form-label">Ngày kết thúc</label><input class="form-input" id="proj-end" type="date"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Kinh phí dự kiến (VND)</label><input class="form-input" id="proj-budget-plan" type="number" placeholder="500000000"/></div>
+        <div class="form-group"><label class="form-label">Kinh phí thực tế (VND)</label><input class="form-input" id="proj-budget-actual" type="number" placeholder="0"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Đơn vị thụ hưởng</label><input class="form-input" id="proj-beneficiary" placeholder="Tên công ty / doanh nghiệp"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Đơn vị thi công</label><input class="form-input" id="proj-contractor" placeholder="Tên đơn vị thi công"/></div>
+        <div class="form-group"><label class="form-label">Đơn vị giám sát</label><input class="form-input" id="proj-supervisor" placeholder="Tên đơn vị giám sát"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Mô tả</label><textarea class="form-textarea" id="proj-description" placeholder="Mô tả nội dung đề án..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-project')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveProject(false)">Lưu nháp</button>
+      <button class="btn btn-navy" onclick="saveProject(true)">Lưu & Trình duyệt</button>
+    </div>
+  </div>
+</div>
+
+<!-- Transaction Create / Edit -->
+<div class="modal-overlay" id="modal-transaction">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-txn-title">Thêm giao dịch</div>
+      <button class="modal-close" onclick="closeModal('modal-transaction')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="txn-id"/>
+      <div class="form-group"><label class="form-label">Loại giao dịch</label>
+        <select class="form-select" id="txn-type"><option>Tạm ứng</option><option>Thanh toán</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Số tiền (VND) *</label><input class="form-input" id="txn-amount" type="number" placeholder="100000000"/></div>
+      <div class="form-group"><label class="form-label">Ngày</label><input class="form-input" id="txn-date" type="date"/></div>
+      <div class="form-group"><label class="form-label">Nguồn kinh phí</label>
+        <select class="form-select" id="txn-source"><option>Ngân sách tỉnh</option><option>Khuyến công quốc gia</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Ghi chú</label><textarea class="form-textarea" id="txn-note" placeholder="Ghi chú..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-transaction')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveTransaction()">Lưu giao dịch</button>
+    </div>
+  </div>
+</div>
+
+<!-- Monitoring Create / Edit -->
+<div class="modal-overlay" id="modal-monitoring">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-mon-title">Thêm biên bản giám sát</div>
+      <button class="modal-close" onclick="closeModal('modal-monitoring')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="mon-id"/>
+      <div class="form-group"><label class="form-label">Ngày giám sát</label><input class="form-input" id="mon-date" type="date"/></div>
+      <div class="form-group"><label class="form-label">Nội dung *</label><textarea class="form-textarea" id="mon-content" placeholder="Mô tả nội dung giám sát..." style="min-height:120px;"></textarea></div>
+      <div class="form-group">
+        <label class="form-label">Tệp đính kèm (PDF, DOC, ảnh – tối đa 20MB)</label>
+        <label class="file-upload-btn">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+          Chọn tệp đính kèm
+          <input type="file" multiple accept=".pdf,.doc,.docx,image/*"/>
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-monitoring')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveMonitoring()">Lưu biên bản</button>
+    </div>
+  </div>
+</div>
+
+<!-- Beneficiary Create / Edit -->
+<div class="modal-overlay" id="modal-beneficiary">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-ben-title">Thêm đơn vị thụ hưởng</div>
+      <button class="modal-close" onclick="closeModal('modal-beneficiary')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ben-id"/>
+      <div class="form-group"><label class="form-label">Tên đơn vị *</label><input class="form-input" id="ben-name" placeholder="Tên công ty / cơ sở"/></div>
+      <div class="form-group"><label class="form-label">Mã số thuế</label><input class="form-input" id="ben-mst" placeholder="0123456789"/></div>
+      <div class="form-group"><label class="form-label">Địa chỉ</label><input class="form-input" id="ben-address" placeholder="Địa chỉ"/></div>
+      <div class="form-group"><label class="form-label">Số điện thoại</label><input class="form-input" id="ben-phone" placeholder="0251 ..."/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-beneficiary')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveBeneficiary()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Contractor Create / Edit -->
+<div class="modal-overlay" id="modal-contractor">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-con-title">Thêm đơn vị thi công</div>
+      <button class="modal-close" onclick="closeModal('modal-contractor')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="con-id"/>
+      <div class="form-group"><label class="form-label">Tên đơn vị *</label><input class="form-input" id="con-name" placeholder="Tên đơn vị thi công"/></div>
+      <div class="form-group"><label class="form-label">Mã số thuế</label><input class="form-input" id="con-mst" placeholder="0123456789"/></div>
+      <div class="form-group"><label class="form-label">Lĩnh vực</label><input class="form-input" id="con-field" placeholder="Cơ khí, Điện, Tư vấn..."/></div>
+      <div class="form-group"><label class="form-label">Trạng thái</label>
+        <select class="form-select" id="con-status"><option value="active">Hoạt động</option><option value="inactive">Tạm dừng</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-contractor')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveContractor()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Product Create / Edit -->
+<div class="modal-overlay" id="modal-product">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-prod-title">Đăng ký sản phẩm dự thi</div>
+      <button class="modal-close" onclick="closeModal('modal-product')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="prod-id"/>
+      <div class="form-group"><label class="form-label">Tên sản phẩm *</label><input class="form-input" id="prod-name" placeholder="Tên sản phẩm"/></div>
+      <div class="form-group"><label class="form-label">Đơn vị sản xuất</label><input class="form-input" id="prod-unit" placeholder="Tên cơ sở / DN sản xuất"/></div>
+      <div class="form-group"><label class="form-label">Lĩnh vực</label>
+        <select class="form-select" id="prod-field">
+          <option>Thủ công mỹ nghệ</option><option>Chế biến thực phẩm</option><option>Cơ khí</option><option>Dệt may</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Điểm bình chọn</label><input class="form-input" id="prod-score" type="number" step="0.1" min="0" max="5" placeholder="4.5"/></div>
+        <div class="form-group"><label class="form-label">Kết quả</label>
+          <select class="form-select" id="prod-result">
+            <option>Đang xét</option><option>Giải Nhất</option><option>Giải Nhì</option><option>Giải Ba</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Mô tả</label><textarea class="form-textarea" id="prod-description" placeholder="Mô tả sản phẩm..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-product')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveProduct()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Conference Create / Edit -->
+<div class="modal-overlay" id="modal-conference">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-conf-title">Thêm hội nghị mới</div>
+      <button class="modal-close" onclick="closeModal('modal-conference')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="conf-id"/>
+      <div class="form-group"><label class="form-label">Tên hội nghị *</label><input class="form-input" id="conf-name" placeholder="Tên hội nghị"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Ngày tổ chức</label><input class="form-input" id="conf-date" type="date"/></div>
+        <div class="form-group"><label class="form-label">Số người tham dự</label><input class="form-input" id="conf-attendees" type="number" placeholder="100"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Địa điểm</label><input class="form-input" id="conf-location" placeholder="Địa điểm tổ chức"/></div>
+      <div class="form-group"><label class="form-label">Trạng thái</label>
+        <select class="form-select" id="conf-status">
+          <option>Lên kế hoạch</option><option>Đang chuẩn bị</option><option>Đã diễn ra</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-conference')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveConference()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Indicator Update -->
+<div class="modal-overlay" id="modal-indicator">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <div class="modal-title">Cập nhật chỉ số khuyến công</div>
+      <button class="modal-close" onclick="closeModal('modal-indicator')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;">Giá trị thực tế</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Số DN hỗ trợ</label><input class="form-input" id="ind-input-dn" type="number"/></div>
+        <div class="form-group"><label class="form-label">Lao động đào tạo</label><input class="form-input" id="ind-input-ld" type="number"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Máy móc mới</label><input class="form-input" id="ind-input-mm" type="number"/></div>
+        <div class="form-group"><label class="form-label">Giá trị tăng thêm (tỷ)</label><input class="form-input" id="ind-input-gt" type="number" step="0.1"/></div>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 12px;">Mục tiêu kế hoạch</div>
+      <div class="form-row-3">
+        <div class="form-group"><label class="form-label">Mục tiêu DN</label><input class="form-input" id="ind-input-tdn" type="number"/></div>
+        <div class="form-group"><label class="form-label">Mục tiêu LĐ</label><input class="form-input" id="ind-input-tld" type="number"/></div>
+        <div class="form-group"><label class="form-label">Mục tiêu MM</label><input class="form-input" id="ind-input-tmm" type="number"/></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-indicator')">Hủy</button>
+      <button class="btn btn-primary" onclick="saveIndicator()">Lưu chỉ số</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal-box modal-box-xs">
+    <div class="modal-body" style="padding:28px 26px;">
+      <div class="confirm-icon">⚠️</div>
+      <div class="modal-title" id="confirm-title" style="text-align:center;margin-bottom:10px;"></div>
+      <div class="confirm-msg" id="confirm-msg"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-confirm')">Hủy</button>
+      <button class="btn btn-danger" onclick="doConfirm()">Xác nhận xóa</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+</body>
+</html>
